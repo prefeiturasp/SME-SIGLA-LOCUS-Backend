@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "rest_framework",
     # Local
     "core",
+    "servidores",
 ]
 
 MIDDLEWARE = [
@@ -219,6 +220,11 @@ LOGGING = {
             "level": "DEBUG",
             "propagate": False,
         },
+        "servidores": {
+            "handlers": ["console", "elasticapm"],
+            "level": "DEBUG",
+            "propagate": False,
+        },
         "django.server": {
             "handlers": ["console", "elasticapm"],
             "level": "ERROR",
@@ -301,6 +307,14 @@ SPECTACULAR_SETTINGS = {
         {
             "name": "Health",
             "description": "Verificação de saúde do serviço.",
+        },
+        {
+            "name": "Servidores ativos",
+            "description": "Cadastro e consulta de servidores ativos.",
+        },
+        {
+            "name": "Servidores vacanciados",
+            "description": "Cadastro e consulta de servidores em vacância.",
         },
     ],
     "APPEND_COMPONENTS": {
