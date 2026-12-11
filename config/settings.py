@@ -11,7 +11,7 @@ load_dotenv()
 
 DJANGO_ENVIRONMENT = os.environ.get("DJANGO_ENVIRONMENT", "local")
 AMBIENTE_APLICACAO = os.environ.get("AMBIENTE_APLICACAO", DJANGO_ENVIRONMENT)
-MS_PATH = os.environ.get("MS_PATH", "/ms-locus")
+MS_PATH = os.environ.get("MS_PATH", "/sme-sigla-locus-backend")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 # Adiciona a pasta 'apps' ao sys.path do Python

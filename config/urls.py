@@ -23,7 +23,9 @@ _static_urlpatterns = static(
 ) + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 if getattr(settings, "DJANGO_ENVIRONMENT", "local") != "local":
-    _ms_prefix = getattr(settings, "MS_PATH", "/ms-locus").strip("/")
+    _ms_prefix = getattr(
+        settings, "MS_PATH", "/sme-sigla-locus-backend"
+    ).strip("/")
     urlpatterns = [
         path(f"{_ms_prefix}/", include(_core_urlpatterns)),
     ] + _static_urlpatterns
