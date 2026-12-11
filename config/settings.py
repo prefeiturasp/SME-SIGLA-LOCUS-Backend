@@ -11,7 +11,6 @@ load_dotenv()
 
 DJANGO_ENVIRONMENT = os.environ.get("DJANGO_ENVIRONMENT", "local")
 AMBIENTE_APLICACAO = os.environ.get("AMBIENTE_APLICACAO", DJANGO_ENVIRONMENT)
-MS_PATH = os.environ.get("MS_PATH", "/sme-sigla-locus-backend")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 # Adiciona a pasta 'apps' ao sys.path do Python
@@ -133,13 +132,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 
-_ms_path_segment = (MS_PATH or "/ms-locus").strip("/")
-if DJANGO_ENVIRONMENT != "local":
-    STATIC_URL = f"/{_ms_path_segment}/django_static/"
-    MEDIA_URL = f"/{_ms_path_segment}/media/"
-else:
-    STATIC_URL = "/django_static/"
-    MEDIA_URL = "/media/"
+STATIC_URL = "/django_static/"
+MEDIA_URL = "/media/"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 
