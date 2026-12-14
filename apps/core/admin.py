@@ -1,0 +1,1 @@
+"""Admin do app core."""

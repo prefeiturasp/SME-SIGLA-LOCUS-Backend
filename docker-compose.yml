@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:17
+    container_name: postgresdb_locus
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: locus
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - locus_network
+
+  api:
+    build: .
+    container_name: api_locus
+    restart: unless-stopped
+    command: gunicorn config.wsgi:application --bind=0.0.0.0:8001 -w 2
+    env_file: .env
+    environment:
+      - DB_HOST=db
+      - DB_NAME=locus
+    ports:
+      - "8001:8001"
+    depends_on:
+      - db
+    networks:
+      - locus_network
+
+volumes:
+  postgres_data:
+
+networks:
+  locus_network:
+    driver: bridge
