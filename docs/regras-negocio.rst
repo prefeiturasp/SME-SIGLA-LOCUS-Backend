@@ -1,30 +1,42 @@
 Regras de negócio
 =================
 
-Esta seção descreve as **regras e estruturas de domínio** aplicadas no cadastro de servidores ativos e vacanciados.
+Esta seção descreve as **regras e estruturas de domínio** aplicadas no cadastro de servidores.
 
-Separação entre ativos e vacanciados
-------------------------------------
+Modelo unificado de servidores
+------------------------------
 
 O que é
 ~~~~~~~
 
-Os servidores são modelados em **duas entidades concretas distintas** que compartilham uma base comum abstrata (``ServidorBase``):
+Os servidores são modelados em **uma única entidade concreta** (``Servidor``).
 
-- **Servidor ativo** (``ServidorAtivo``): servidor com vínculo ativo no cargo base.
-- **Servidor vacanciado** (``ServidorVacanciado``): servidor cujo vínculo no cargo base foi encerrado.
+O campo ``status`` diferencia o contexto:
 
-Por que separar
-~~~~~~~~~~~~~~~
+- ``ATIVO`` — servidor com vínculo ativo no cargo base.
+- ``VACANCIADO`` — servidor cujo vínculo no cargo base foi encerrado.
 
-- Evita campos nulos desnecessários e regras condicionais misturadas na mesma tabela.
-- Mantém endpoints, filtros e auditoria independentes para cada contexto.
-- Garante que ``data_encerramento_vinculo`` seja obrigatória somente para vacanciados.
+Por que unificar
+~~~~~~~~~~~~~~~~
+
+- Evita duplicar o mesmo RF/CPF em duas tabelas quando o servidor muda de
+  situação (ativo → vacanciado → ativo).
+- A transição vira atualização do mesmo registro (``status`` +
+  ``data_encerramento_vinculo``).
+- Mantém endpoints e filtros separados por status sem fragmentar o histórico.
+
+Regras de coerência
+~~~~~~~~~~~~~~~~~~~
+
+- Se ``status=VACANCIADO``, ``data_encerramento_vinculo`` é **obrigatória**.
+- Se ``status=ATIVO``, ``data_encerramento_vinculo`` deve ficar **vazia**
+  (é limpa automaticamente no ``save``).
+- ``registro_funcional`` é único na tabela.
 
 Categorias de dados do servidor
 -------------------------------
 
-Os campos comuns de ``ServidorBase`` estão organizados por categoria:
+Os campos de ``Servidor`` estão organizados por categoria:
 
 .. list-table:: Categorias cadastrais
    :header-rows: 1
@@ -32,6 +44,8 @@ Os campos comuns de ``ServidorBase`` estão organizados por categoria:
 
    * - Categoria
      - Campos principais
+   * - **Status**
+     - ``status``, ``data_encerramento_vinculo``
    * - **Identificação**
      - ``nome``, ``registro_funcional`` (RF), ``cpf``
    * - **Dados funcionais**
@@ -49,14 +63,16 @@ Os campos comuns de ``ServidorBase`` estão organizados por categoria:
    * - **Informações adicionais**
      - ``liminar``, ``remocao``
 
-Em ``ServidorVacanciado``, acrescenta-se a categoria:
-
-- **Encerramento do vínculo**: ``data_encerramento_vinculo`` (obrigatória).
-
 Domínios padronizados (choices)
 -------------------------------
 
 Os campos de domínio controlado utilizam listas de opções centralizadas em ``apps/servidores/constants.py``:
+
+Status
+~~~~~~
+
+- ``ATIVO`` — Ativo
+- ``VACANCIADO`` — Vacanciado
 
 Situação funcional do cargo base
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -93,8 +109,9 @@ Inclui as 36 opções oficiais de atividade (ex.: ``REGÊNCIA``, ``AFASTADO``, `
 Consultas e filtros
 -------------------
 
-- A listagem de ativos e vacanciados utiliza **GET com query params** via ``django-filter``, além de busca textual (``?search=``) e ordenação (``?ordering=``).
-- O identificador público utilizado nas rotas de detalhe, edição e exclusão é o ``uuid``.
+- A listagem usa **GET com query params** via ``django-filter``, além de busca textual (``?search=``) e ordenação (``?ordering=``).
+- O endpoint unificado ``/servidores/`` filtra por ``?status=ATIVO`` ou ``?status=VACANCIADO``.
+- O identificador público utilizado nas rotas de detalhe, edição e exclusão é o ``registro_funcional``.
 - Para vacanciados, também é possível filtrar por intervalo de encerramento (``data_encerramento_vinculo_inicio`` e ``data_encerramento_vinculo_fim``).
 
 Carga inicial de dados
@@ -106,7 +123,75 @@ A migração ``0002_carga_inicial_servidores`` popula 20 servidores ativos e 20 
 - Em produção, a migração não insere dados de exemplo.
 - A carga é idempotente (``get_or_create`` por ``cpf``) e possui função de reversão.
 
+Histórico de atualizações
+-------------------------
+
+O que é
+~~~~~~~
+
+Além da auditoria automática do ``django-auditlog``, o Locus mantém o modelo
+``HistoricoAtualizacao``: registros **manuais** de documento/motivo vinculados
+a um servidor, usados para justificar alterações cadastrais relevantes
+(ex.: mudança de lotação, readaptação, remoção).
+
+Diferença em relação ao auditlog
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table:: Histórico vs. auditoria
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Mecanismo
+     - Função
+   * - ``HistoricoAtualizacao``
+     - Registro de negócio criado pela equipe (motivo, data do documento e conteúdo/referência do documento), aninhado ao servidor
+   * - ``django-auditlog``
+     - Trilha técnica automática de quem alterou o quê e quando nos modelos
+
+Campos
+~~~~~~
+
+.. list-table:: Campos do histórico
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Campo
+     - Descrição
+   * - ``servidor``
+     - FK para ``Servidor`` (cascade; ``related_name=historicos_atualizacao``)
+   * - ``motivo``
+     - Texto curto descrevendo o motivo da atualização
+   * - ``data_documento``
+     - Data do documento que embasa a alteração
+   * - ``documento``
+     - Conteúdo ou referência do documento (texto livre)
+
+Regras
+~~~~~~
+
+- O histórico é sempre criado sob o RF do servidor
+  (``POST /servidores/{registro_funcional}/historico-atualizacoes/``).
+- ``motivo``, ``data_documento`` e ``documento`` são **obrigatórios**.
+- O vínculo com o servidor vem da URL; o body **não** envia o RF.
+- Aplica-se a servidores ``ATIVO`` e ``VACANCIADO``.
+- A listagem retorna apenas os históricos daquele RF, ordenados por
+  ``data_documento`` e ``criado_em`` (mais recentes primeiro).
+- Remover o servidor remove em cascata os históricos associados.
+
+Exemplo de payload (POST)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: json
+
+   {
+     "motivo": "Atualização de lotação",
+     "data_documento": "2026-03-10",
+     "documento": "Ofício nº 123/2026 — transferência de UE"
+   }
+
 Auditoria
 ---------
 
-Os modelos ``ServidorAtivo`` e ``ServidorVacanciado`` estão registrados no ``django-auditlog``, registrando automaticamente alterações cadastrais (usuário, data/hora e campos modificados).
+Os modelos ``Servidor`` e ``HistoricoAtualizacao`` estão registrados no
+``django-auditlog``, registrando automaticamente alterações (usuário, data/hora
+e campos modificados).

@@ -1,11 +1,9 @@
 """Modelos do app servidores."""
 
-from servidores.models.ativo import ServidorAtivo
-from servidores.models.base import ServidorBase
-from servidores.models.vacanciado import ServidorVacanciado
+from servidores.models.historico_atualizacao import HistoricoAtualizacao
+from servidores.models.servidor import Servidor
 
 __all__ = [
-    "ServidorAtivo",
-    "ServidorBase",
-    "ServidorVacanciado",
+    "HistoricoAtualizacao",
+    "Servidor",
 ]

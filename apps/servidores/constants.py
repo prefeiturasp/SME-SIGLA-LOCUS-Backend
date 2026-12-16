@@ -1,5 +1,14 @@
 """Constantes e choices dos modelos de servidores."""
 
+# Status do vínculo no sistema (ativo x vacanciado)
+STATUS_ATIVO = "ATIVO"
+STATUS_VACANCIADO = "VACANCIADO"
+
+STATUS_CHOICES = [
+    (STATUS_ATIVO, "Ativo"),
+    (STATUS_VACANCIADO, "Vacanciado"),
+]
+
 # Situação funcional do cargo base
 SITUACAO_FUNCIONAL_ATIVO = "ATIVO"
 SITUACAO_FUNCIONAL_AFASTADO = "AFASTADO"

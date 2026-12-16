@@ -5,8 +5,7 @@ from django.db import migrations
 
 from servidores.data.carga_inicial import (
     AMBIENTES_PERMITIDOS_CARGA,
-    SERVIDORES_ATIVOS_INICIAIS,
-    SERVIDORES_VACANCIADOS_INICIAIS,
+    SERVIDORES_INICIAIS,
 )
 
 
@@ -16,21 +15,14 @@ def _ambiente_permite_carga() -> bool:
 
 
 def popular_servidores(apps, schema_editor) -> None:
-    """Insere 20 servidores ativos e 20 vacanciados fora de produção."""
+    """Insere 40 servidores (20 ativos + 20 vacanciados) fora de produção."""
     if not _ambiente_permite_carga():
         return
 
-    ServidorAtivo = apps.get_model("servidores", "ServidorAtivo")
-    ServidorVacanciado = apps.get_model("servidores", "ServidorVacanciado")
+    Servidor = apps.get_model("servidores", "Servidor")
 
-    for dados in SERVIDORES_ATIVOS_INICIAIS:
-        ServidorAtivo.objects.get_or_create(
-            cpf=dados["cpf"],
-            defaults=dados,
-        )
-
-    for dados in SERVIDORES_VACANCIADOS_INICIAIS:
-        ServidorVacanciado.objects.get_or_create(
+    for dados in SERVIDORES_INICIAIS:
+        Servidor.objects.get_or_create(
             cpf=dados["cpf"],
             defaults=dados,
         )
@@ -41,14 +33,9 @@ def remover_servidores(apps, schema_editor) -> None:
     if not _ambiente_permite_carga():
         return
 
-    ServidorAtivo = apps.get_model("servidores", "ServidorAtivo")
-    ServidorVacanciado = apps.get_model("servidores", "ServidorVacanciado")
-
-    cpfs_ativos = [d["cpf"] for d in SERVIDORES_ATIVOS_INICIAIS]
-    cpfs_vacanciados = [d["cpf"] for d in SERVIDORES_VACANCIADOS_INICIAIS]
-
-    ServidorAtivo.objects.filter(cpf__in=cpfs_ativos).delete()
-    ServidorVacanciado.objects.filter(cpf__in=cpfs_vacanciados).delete()
+    Servidor = apps.get_model("servidores", "Servidor")
+    cpfs = [d["cpf"] for d in SERVIDORES_INICIAIS]
+    Servidor.objects.filter(cpf__in=cpfs).delete()
 
 
 class Migration(migrations.Migration):
