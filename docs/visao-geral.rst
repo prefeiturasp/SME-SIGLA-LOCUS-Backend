@@ -16,6 +16,7 @@ O sistema permite que a equipe da SME:
 - **Cadastre e consulte servidores ativos** (RF, CPF, cargo atual, situação funcional, atividade, lotação e exercício)
 - **Cadastre e consulte servidores vacanciados** (com data de encerramento do vínculo no cargo base)
 - **Filtre e pesquise servidores** por múltiplos critérios (nome, RF, CPF, cargo, código EOL, DRE, atividade, situação funcional, liminar, remoção, entre outros)
+- **Registre o histórico de atualizações** de cada servidor (motivo, data do documento e documento/referência)
 - **Acompanhe alterações com auditoria automática** (quem alterou, quando e quais campos mudaram)
 - **Exponha uma API padronizada** para consumo pelo BFF e pelo frontend SIGLA
 
@@ -47,8 +48,9 @@ Imagine o seguinte cenário:
 1. Um servidor ingressa no cargo base após convocação, escolha de vaga e nomeação.
 2. Seu cadastro fica disponível em **Servidores ativos**, com dados funcionais, atividade (ex.: *Regência*), unidade de lotação e unidade de exercício (código EOL e DRE).
 3. Caso passe por readaptação funcional, são registrados o **tipo de laudo** e a **atividade de readaptação**.
-4. A equipe pode filtrar a listagem por DRE, código EOL, cargo, situação funcional ou buscar diretamente por nome, RF ou CPF.
-5. Quando o vínculo no cargo base é encerrado, o registro passa a constar em **Servidores vacanciados**, com a **data de encerramento do vínculo**.
+4. Em alterações relevantes (ex.: mudança de lotação), a equipe registra um **histórico de atualização** com motivo, data e documento.
+5. A equipe pode filtrar a listagem por DRE, código EOL, cargo, situação funcional ou buscar diretamente por nome, RF ou CPF.
+6. Quando o vínculo no cargo base é encerrado, o registro passa a constar em **Servidores vacanciados**, com a **data de encerramento do vínculo**.
 
 Fluxo resumido
 --------------
@@ -57,17 +59,21 @@ Fluxo resumido
 
    Frontend SIGLA  ----->  BFF SIGLA  ----->  Módulo Locus
                                                    |
-                           +-----------------------+-----------------------+
-                           |                                               |
-                           v                                               v
-                 Servidores ativos                              Servidores vacanciados
-                 (/api/v1/servidores-ativos/)                   (/api/v1/servidores-vacanciados/)
-                           |                                               |
-                           +-----------------------+-----------------------+
-                                                   |
                                                    v
-                                        PostgreSQL + Auditlog
-                                        (persistência e auditoria)
+                                  Servidores
+                          (/api/v1/servidores/?status=)
+                                        |
+                    +-------------------+-------------------+
+                    |                                       |
+                    v                                       v
+          Tabela unica Servidor              HistoricoAtualizacao
+          (status ATIVO/VACANCIADO)         (motivo / documento)
+                    |                                       |
+                    +-------------------+-------------------+
+                                        |
+                                        v
+                              PostgreSQL + Auditlog
+                              (persistência e auditoria)
 
 Tecnologias utilizadas (referência rápida)
 ------------------------------------------

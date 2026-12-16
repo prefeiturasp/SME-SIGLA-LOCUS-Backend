@@ -1,19 +1,65 @@
-"""Modelo abstrato com campos comuns de servidores."""
+"""Modelo unificado de servidor (ativo ou vacanciado)."""
 
+from __future__ import annotations
+
+from typing import Any
+
+from auditlog.registry import auditlog
 from core.models import BaseModel
+from django.core.exceptions import ValidationError
 from django.db import models
 from servidores.constants import (
     ATIVIDADE_CHOICES,
     READAPTACAO_ATIVIDADE_CHOICES,
     SITUACAO_FUNCIONAL_CHOICES,
+    STATUS_ATIVO,
+    STATUS_CHOICES,
+    STATUS_VACANCIADO,
     TIPO_LAUDO_CHOICES,
     TIPO_LOTACAO_CHOICES,
     TIPO_VAGA_OCUPADA_CHOICES,
 )
 
 
-class ServidorBase(BaseModel):
-    """Campos compartilhados entre servidores ativos e vacanciados."""
+class ServidorQuerySet(models.QuerySet):
+    """QuerySet com atalhos por status."""
+
+    def ativos(self) -> ServidorQuerySet:
+        """Filtra servidores com status ativo."""
+        return self.filter(status=STATUS_ATIVO)
+
+    def vacanciados(self) -> ServidorQuerySet:
+        """Filtra servidores com status vacanciado."""
+        return self.filter(status=STATUS_VACANCIADO)
+
+
+class ServidorManager(models.Manager.from_queryset(ServidorQuerySet)):  # type: ignore[misc]
+    """Manager padrão com atalhos por status."""
+
+
+class Servidor(BaseModel):
+    """Servidor com vínculo ativo ou vacanciado no sistema."""
+
+    # ------------------------------------------------------------------
+    # Status
+    # ------------------------------------------------------------------
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_ATIVO,
+        verbose_name="Status",
+        db_index=True,
+    )
+    data_encerramento_vinculo = models.DateField(
+        verbose_name="Data da escolha (encerramento do vínculo)",
+        help_text=(
+            "Informe esta data somente quando o cargo base deixar de "
+            "estar ativo no sistema. Ao informar a data e o status "
+            "Vacanciado, esta pessoa aparecerá somente em Vacância."
+        ),
+        null=True,
+        blank=True,
+    )
 
     # ------------------------------------------------------------------
     # Identificação
@@ -235,10 +281,53 @@ class ServidorBase(BaseModel):
         default=False,
     )
 
+    objects = ServidorManager()
+
     class Meta:
-        abstract = True
+        verbose_name = "Servidor"
+        verbose_name_plural = "Servidores"
         ordering = ["nome", "-criado_em"]
+        db_table = "servidores"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registro_funcional"],
+                name="uniq_servidor_registro_funcional",
+            ),
+        ]
 
     def __str__(self) -> str:
         """Retorne a representação textual do servidor."""
         return f"{self.nome} ({self.registro_funcional})"
+
+    def clean(self) -> None:
+        """Valida coerência entre status e data de encerramento."""
+        super().clean()
+        if (
+            self.status == STATUS_VACANCIADO
+            and not self.data_encerramento_vinculo
+        ):
+            raise ValidationError(
+                {
+                    "data_encerramento_vinculo": (
+                        "Obrigatória quando o status for Vacanciado."
+                    )
+                }
+            )
+        if self.status == STATUS_ATIVO and self.data_encerramento_vinculo:
+            raise ValidationError(
+                {
+                    "data_encerramento_vinculo": (
+                        "Deve ficar vazia quando o status for Ativo."
+                    )
+                }
+            )
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Normaliza data de encerramento conforme o status antes de salvar."""
+        if self.status == STATUS_ATIVO:
+            self.data_encerramento_vinculo = None
+        self.clean()
+        super().save(*args, **kwargs)
+
+
+auditlog.register(Servidor)

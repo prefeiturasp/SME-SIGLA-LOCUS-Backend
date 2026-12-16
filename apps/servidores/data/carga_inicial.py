@@ -24,6 +24,8 @@ from servidores.constants import (
     SITUACAO_FUNCIONAL_ATIVO,
     SITUACAO_FUNCIONAL_EM_EXERCICIO,
     SITUACAO_FUNCIONAL_ENCERRADO,
+    STATUS_ATIVO,
+    STATUS_VACANCIADO,
     TIPO_LAUDO_DEFINITIVO,
     TIPO_LAUDO_GRUPO,
     TIPO_LAUDO_TEMPORARIO,
@@ -507,6 +509,7 @@ def _montar_registro_base(
         "nome": nome,
         "registro_funcional": rf,
         "cpf": cpf,
+        "status": STATUS_VACANCIADO if vacanciado else STATUS_ATIVO,
         "cl": f"{(idx % 3) + 1:02d}",
         "vinculo": vinculo,
         "cargo_atual": "PROFESSOR DE EDUCACAO INFANTIL",
@@ -543,12 +546,10 @@ def _montar_registro_base(
         "data_nomeacao": date(2023, 4, (idx % 20) + 1),
         "liminar": idx % 7 == 0,
         "remocao": idx % 6 == 0,
+        "data_encerramento_vinculo": (
+            date(2025, (idx % 12) + 1, (idx % 25) + 1) if vacanciado else None
+        ),
     }
-
-    if vacanciado:
-        registro["data_encerramento_vinculo"] = date(
-            2025, (idx % 12) + 1, (idx % 25) + 1
-        )
 
     return registro
 
@@ -562,3 +563,7 @@ SERVIDORES_VACANCIADOS_INICIAIS = [
     _montar_registro_base(idx, candidato, vacanciado=True)
     for idx, candidato in enumerate(_CANDIDATOS_VACANCIADOS)
 ]
+
+SERVIDORES_INICIAIS = (
+    SERVIDORES_ATIVOS_INICIAIS + SERVIDORES_VACANCIADOS_INICIAIS
+)

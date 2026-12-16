@@ -10,11 +10,13 @@ from servidores.constants import (
     READAPTACAO_ATIVIDADE_DOCENTE,
     SITUACAO_FUNCIONAL_ATIVO,
     SITUACAO_FUNCIONAL_ENCERRADO,
+    STATUS_ATIVO,
+    STATUS_VACANCIADO,
     TIPO_LAUDO_TEMPORARIO,
     TIPO_LOTACAO_DEFINITIVA,
     TIPO_VAGA_OCUPADA_DEFINITIVA,
 )
-from servidores.models import ServidorAtivo, ServidorVacanciado
+from servidores.models import Servidor
 
 
 @pytest.fixture
@@ -30,6 +32,7 @@ def payload_ativo() -> dict:
         "nome": "Gabriel Nascimento Arantes",
         "registro_funcional": "1234567",
         "cpf": "123.456.789-10",
+        "status": STATUS_ATIVO,
         "cl": "01",
         "vinculo": "01",
         "cargo_atual": "Professor de Educação Infantil",
@@ -68,6 +71,7 @@ def payload_vacanciado(payload_ativo: dict) -> dict:
         "nome": "Mariana Souza Lima",
         "registro_funcional": "7654321",
         "cpf": "987.654.321-00",
+        "status": STATUS_VACANCIADO,
         "situacao_funcional": SITUACAO_FUNCIONAL_ENCERRADO,
         "atividade": ATIVIDADE_PAP,
         "data_encerramento_vinculo": "2025-06-15",
@@ -75,12 +79,13 @@ def payload_vacanciado(payload_ativo: dict) -> dict:
 
 
 @pytest.fixture
-def servidor_ativo(db) -> ServidorAtivo:
+def servidor_ativo(db) -> Servidor:
     """Cria um servidor ativo no banco."""
-    return ServidorAtivo.objects.create(
+    return Servidor.objects.create(
         nome="Gabriel Nascimento Arantes",
         registro_funcional="1234567",
         cpf="123.456.789-10",
+        status=STATUS_ATIVO,
         cargo_atual="Professor de Educação Infantil",
         codigo_cargo="1001",
         situacao_funcional=SITUACAO_FUNCIONAL_ATIVO,
@@ -96,12 +101,13 @@ def servidor_ativo(db) -> ServidorAtivo:
 
 
 @pytest.fixture
-def servidor_vacanciado(db) -> ServidorVacanciado:
+def servidor_vacanciado(db) -> Servidor:
     """Cria um servidor vacanciado no banco."""
-    return ServidorVacanciado.objects.create(
+    return Servidor.objects.create(
         nome="Mariana Souza Lima",
         registro_funcional="7654321",
         cpf="987.654.321-00",
+        status=STATUS_VACANCIADO,
         cargo_atual="Professor de Educação Infantil",
         codigo_cargo="1001",
         situacao_funcional=SITUACAO_FUNCIONAL_ENCERRADO,

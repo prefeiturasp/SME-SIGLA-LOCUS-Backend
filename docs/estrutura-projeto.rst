@@ -56,12 +56,14 @@ Pasta ``apps/``
 ``apps/servidores/``
 ~~~~~~~~~~~~~~~~~~~~
 
-**O que faz:** Gerencia o cadastro e a consulta de **servidores ativos** e **servidores vacanciados**.
+**O que faz:** Gerencia o cadastro e a consulta de **servidores** (ativos e
+vacanciados) e o **histórico de atualizações** vinculado a cada RF.
 
 **Para que serve:**
 
 - Armazenar dados funcionais, de atividade, lotação, exercício, readaptação e concurso
-- Expor endpoints REST independentes para ativos e vacanciados
+- Expor um endpoint REST unificado (``/servidores/``) com filtro por ``?status=``
+- Registrar motivo/documento de atualizações cadastrais por servidor
 - Filtrar, buscar e ordenar registros via query params
 - Disponibilizar carga inicial controlada por ambiente
 
@@ -73,28 +75,26 @@ Pasta ``apps/``
 
    * - Subpasta / arquivo
      - Função
-   * - ``models/base.py``
-     - Modelo abstrato ``ServidorBase`` com campos comuns por categoria
-   * - ``models/ativo.py``
-     - Modelo concreto ``ServidorAtivo``
-   * - ``models/vacanciado.py``
-     - Modelo concreto ``ServidorVacanciado``
+   * - ``models/servidor.py``
+     - Modelo concreto ``Servidor`` (ativo ou vacanciado via ``status``)
+   * - ``models/historico_atualizacao.py``
+     - Modelo ``HistoricoAtualizacao`` (motivo, data do documento, documento)
    * - ``constants.py``
-     - Choices de situação funcional, atividade, vaga, lotação e readaptação
+     - Choices de status, situação funcional, atividade, vaga, lotação e readaptação
    * - ``serializers.py``
-     - Serializers DRF para ativos e vacanciados
+     - ``ServidorSerializer`` e ``HistoricoAtualizacaoSerializer``
    * - ``filters.py``
-     - FilterSets para filtragem via GET
+     - FilterSet para filtragem via GET
    * - ``api/views.py``
-     - ViewSets ``ServidorAtivoViewSet`` e ``ServidorVacanciadoViewSet``
+     - ``ServidorViewSet`` + action ``historico-atualizacoes`` (GET/POST)
    * - ``api/urls.py``
      - Registro das rotas no ``DefaultRouter``
    * - ``data/carga_inicial.py``
      - Massa de dados inicial (20 ativos + 20 vacanciados)
    * - ``migrations/``
-     - Migrações de esquema e carga inicial condicional
+     - Migrações de esquema (inclui ``0003_historico_atualizacao``) e carga inicial
    * - ``admin.py``
-     - Configuração do Django Admin
+     - Admin de ``Servidor`` e ``HistoricoAtualizacao``
 
 Pasta ``config/``
 -----------------
@@ -172,20 +172,27 @@ Para consulta rápida, os principais caminhos da API (prefixo ``/api/v1/``; em a
 
 - ``GET /health`` — Verificação de disponibilidade do serviço
 
-**Servidores ativos**
+**Servidores** (ativos e vacanciados)
 
-- ``GET /api/v1/servidores-ativos/`` — Listar e filtrar servidores ativos
-- ``POST /api/v1/servidores-ativos/`` — Criar servidor ativo
-- ``GET /api/v1/servidores-ativos/{uuid}/`` — Detalhes
-- ``PUT / PATCH /api/v1/servidores-ativos/{uuid}/`` — Atualizar
-- ``DELETE /api/v1/servidores-ativos/{uuid}/`` — Remover
+- ``GET /api/v1/servidores/?status=ATIVO|VACANCIADO`` — Listar e filtrar
+- ``POST /api/v1/servidores/`` — Criar servidor (informe ``status`` no body)
+- ``GET /api/v1/servidores/{registro_funcional}/`` — Detalhes
+- ``PUT / PATCH /api/v1/servidores/{registro_funcional}/`` — Atualizar
+- ``DELETE /api/v1/servidores/{registro_funcional}/`` — Remover
 
-**Servidores vacanciados**
+**Histórico de atualizações** (aninhado ao RF do servidor)
 
-- ``GET /api/v1/servidores-vacanciados/`` — Listar e filtrar servidores vacanciados
-- ``POST /api/v1/servidores-vacanciados/`` — Criar servidor vacanciado
-- ``GET /api/v1/servidores-vacanciados/{uuid}/`` — Detalhes
-- ``PUT / PATCH /api/v1/servidores-vacanciados/{uuid}/`` — Atualizar
-- ``DELETE /api/v1/servidores-vacanciados/{uuid}/`` — Remover
+- ``GET /api/v1/servidores/{registro_funcional}/historico-atualizacoes/`` — Listar históricos do servidor
+- ``POST /api/v1/servidores/{registro_funcional}/historico-atualizacoes/`` — Criar histórico do servidor
+
+Body do POST (exemplo):
+
+.. code-block:: json
+
+   {
+     "motivo": "Atualização de lotação",
+     "data_documento": "2026-03-10",
+     "documento": "Ofício nº 123/2026 — transferência de UE"
+   }
 
 A documentação interativa da API (Swagger) está disponível em ``/api/docs/`` quando o servidor está rodando.

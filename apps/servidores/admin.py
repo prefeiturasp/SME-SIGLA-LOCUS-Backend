@@ -1,38 +1,49 @@
 """Admin do app servidores."""
 
 from django.contrib import admin
-from servidores.models import ServidorAtivo, ServidorVacanciado
+from servidores.models import HistoricoAtualizacao, Servidor
 
 
-@admin.register(ServidorAtivo)
-class ServidorAtivoAdmin(admin.ModelAdmin):
-    """Admin de servidores ativos."""
+@admin.register(Servidor)
+class ServidorAdmin(admin.ModelAdmin):
+    """Admin de servidores."""
 
     list_display = (
         "nome",
         "registro_funcional",
         "cpf",
+        "status",
         "cargo_atual",
         "situacao_funcional",
-        "criado_em",
-    )
-    search_fields = ("nome", "registro_funcional", "cpf")
-    list_filter = ("situacao_funcional", "atividade", "realocado")
-    readonly_fields = ("uuid", "criado_em", "atualizado_em")
-
-
-@admin.register(ServidorVacanciado)
-class ServidorVacanciadoAdmin(admin.ModelAdmin):
-    """Admin de servidores vacanciados."""
-
-    list_display = (
-        "nome",
-        "registro_funcional",
-        "cpf",
-        "cargo_atual",
         "data_encerramento_vinculo",
         "criado_em",
     )
     search_fields = ("nome", "registro_funcional", "cpf")
-    list_filter = ("situacao_funcional", "atividade")
+    list_filter = (
+        "status",
+        "situacao_funcional",
+        "atividade",
+        "realocado",
+    )
     readonly_fields = ("uuid", "criado_em", "atualizado_em")
+
+
+@admin.register(HistoricoAtualizacao)
+class HistoricoAtualizacaoAdmin(admin.ModelAdmin):
+    """Admin de históricos de atualização."""
+
+    list_display = (
+        "motivo",
+        "servidor",
+        "data_documento",
+        "criado_em",
+    )
+    search_fields = (
+        "motivo",
+        "documento",
+        "servidor__registro_funcional",
+        "servidor__nome",
+    )
+    list_filter = ("data_documento",)
+    readonly_fields = ("uuid", "criado_em", "atualizado_em")
+    raw_id_fields = ("servidor",)
