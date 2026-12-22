@@ -15,7 +15,7 @@ def _ambiente_permite_carga() -> bool:
 
 
 def popular_servidores(apps, schema_editor) -> None:
-    """Insere 40 servidores (20 ativos + 20 vacanciados) fora de produção."""
+    """Insere 200 servidores, 100 ativos e 100 vacanciados."""
     if not _ambiente_permite_carga():
         return
 

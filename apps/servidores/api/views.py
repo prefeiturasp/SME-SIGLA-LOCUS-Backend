@@ -14,7 +14,7 @@ from servidores.serializers import (
     HistoricoAtualizacaoSerializer,
     ServidorSerializer,
 )
-
+from core.utils import CustomPagination
 
 @extend_schema(tags=["Servidores"])
 class ServidorViewSet(viewsets.ModelViewSet):
@@ -26,6 +26,7 @@ class ServidorViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = ServidorFilterSet
     search_fields = ["nome", "registro_funcional", "cpf", "cargo_atual"]
+    pagination_class = CustomPagination
     ordering_fields = [
         "nome",
         "registro_funcional",

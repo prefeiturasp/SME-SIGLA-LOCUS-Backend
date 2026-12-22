@@ -1,5 +1,7 @@
-"""Carga inicial de servidores ativos e vacanciados (20 + 20)."""
+"""Carga inicial de servidores ativos e vacanciados (100 + 100)."""
 
+import random
+import re
 from datetime import date
 
 from servidores.constants import (
@@ -27,7 +29,6 @@ from servidores.constants import (
     STATUS_ATIVO,
     STATUS_VACANCIADO,
     TIPO_LAUDO_DEFINITIVO,
-    TIPO_LAUDO_GRUPO,
     TIPO_LAUDO_TEMPORARIO,
     TIPO_LAUDO_TRABALHO,
     TIPO_LOTACAO_DEFINITIVA,
@@ -38,6 +39,22 @@ from servidores.constants import (
 )
 
 AMBIENTES_PERMITIDOS_CARGA = {"local", "qa", "test", "homolog"}
+
+QUANTIDADE_SERVIDORES_INICIAIS = 200
+QUANTIDADE_ATIVOS_INICIAIS = 100
+QUANTIDADE_VACANCIADOS_INICIAIS = 100
+QUANTIDADE_SERVIDORES_ADICIONAIS = 200
+QUANTIDADE_ATIVOS_ADICIONAIS = 100
+QUANTIDADE_VACANCIADOS_ADICIONAIS = 100
+SEMENTE_CARGA_INICIAL = 20261222
+
+DRES_CARGA_ADICIONAL = (
+    "DRE Butantã",
+    "DRE Campo Limpo",
+    "DRE Ipiranga",
+    "DRE Itaquera",
+    "DRE Penha",
+)
 
 UNIDADES_BASE = [
     ("400514", "CEI", "DRE Butantã", "BT", "CEI Parque Previdência"),
@@ -64,6 +81,10 @@ UNIDADES_BASE = [
     ("093998", "EMEF", "DRE Ipiranga", "IP", "EMEF Heliópolis"),
     ("019480", "EMEI", "DRE Itaquera", "IQ", "EMEI Parque do Carmo"),
     ("308354", "EMEF", "DRE Penha", "PE", "EMEF Cangaíba"),
+]
+
+UNIDADES_CARGA_ADICIONAL = [
+    unidade for unidade in UNIDADES_BASE if unidade[2] in DRES_CARGA_ADICIONAL
 ]
 
 # (nome, cpf, rf, vinculo, class_geral, class_nna, class_pcd)
@@ -472,7 +493,6 @@ _TIPOS_LAUDO = [
     TIPO_LAUDO_TEMPORARIO,
     TIPO_LAUDO_TRABALHO,
     TIPO_LAUDO_DEFINITIVO,
-    TIPO_LAUDO_GRUPO,
 ]
 
 _READAPTACOES = [
@@ -487,13 +507,15 @@ def _montar_registro_base(
     candidato: tuple,
     *,
     vacanciado: bool = False,
+    unidades: list[tuple] | None = None,
 ) -> dict:
     nome, cpf, rf, vinculo, class_geral, class_nna, class_pcd = candidato
-    lot_eol, lot_tipo, lot_dre, lot_dre_cod, lot_nome = UNIDADES_BASE[
-        idx % len(UNIDADES_BASE)
+    unidades_base = unidades or UNIDADES_BASE
+    lot_eol, lot_tipo, lot_dre, lot_dre_cod, lot_nome = unidades_base[
+        idx % len(unidades_base)
     ]
-    ex_eol, ex_tipo, ex_dre, ex_dre_cod, ex_nome = UNIDADES_BASE[
-        (idx + 3) % len(UNIDADES_BASE)
+    ex_eol, ex_tipo, ex_dre, ex_dre_cod, ex_nome = unidades_base[
+        (idx + 3) % len(unidades_base)
     ]
 
     atividade = _ATIVIDADES_CICLO[idx % len(_ATIVIDADES_CICLO)]
@@ -502,7 +524,6 @@ def _montar_registro_base(
         if vacanciado
         else _SITUACOES_ATIVOS[idx % len(_SITUACOES_ATIVOS)]
     )
-    tem_readaptacao = idx % 5 == 0
     afastado = situacao == SITUACAO_FUNCIONAL_AFASTADO
 
     registro = {
@@ -532,12 +553,8 @@ def _montar_registro_base(
         "exercicio_dre": ex_dre,
         "exercicio_dre_codigo": ex_dre_cod,
         "exercicio_nome_ue": ex_nome,
-        "readaptacao_tipo_laudo": (
-            _TIPOS_LAUDO[idx % len(_TIPOS_LAUDO)] if tem_readaptacao else ""
-        ),
-        "readaptacao_atividade": (
-            _READAPTACOES[idx % len(_READAPTACOES)] if tem_readaptacao else ""
-        ),
+        "readaptacao_tipo_laudo": _TIPOS_LAUDO[idx % len(_TIPOS_LAUDO)],
+        "readaptacao_atividade": _READAPTACOES[idx % len(_READAPTACOES)],
         "classificacao_geral": class_geral,
         "classificacao_nna": class_nna,
         "classificacao_pcd": class_pcd,
@@ -554,16 +571,155 @@ def _montar_registro_base(
     return registro
 
 
+def _somente_digitos(valor: str) -> str:
+    return re.sub(r"\D", "", valor)
+
+
+def _formatar_cpf(digitos: str) -> str:
+    return f"{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}"
+
+
+def _gerar_rf(rng: random.Random, usados: set[str]) -> str:
+    while True:
+        rf = f"{rng.randint(0, 999999):06d}"
+        if rf not in usados:
+            usados.add(rf)
+            return rf
+
+
+def _gerar_cpf_parecido(
+    rng: random.Random,
+    bases: list[str],
+    usados: set[str],
+) -> str:
+    while True:
+        base = list(_somente_digitos(rng.choice(bases)))
+        quantidade_alteracoes = rng.choice((1, 2))
+        posicoes = rng.sample(range(len(base)), quantidade_alteracoes)
+        for posicao in posicoes:
+            atual = base[posicao]
+            novo = str(rng.randint(0, 9))
+            while novo == atual:
+                novo = str(rng.randint(0, 9))
+            base[posicao] = novo
+        cpf = _formatar_cpf("".join(base))
+        if cpf not in usados:
+            usados.add(cpf)
+            return cpf
+
+
+def _gerar_vinculo(rng: random.Random) -> str:
+    tamanho = rng.choice((4, 5))
+    minimo = 10 ** (tamanho - 1)
+    maximo = (10**tamanho) - 1
+    return str(rng.randint(minimo, maximo))
+
+
+def _completar_candidatos(
+    candidatos_base: list[tuple],
+    quantidade: int,
+    rng: random.Random,
+    rfs_usados: set[str],
+    cpfs_usados: set[str],
+    bases_cpf: list[str],
+) -> list[tuple]:
+    """Completa a lista de candidatos até a quantidade da carga inicial."""
+    candidatos = list(candidatos_base)
+    while len(candidatos) < quantidade:
+        cpf = _gerar_cpf_parecido(rng, bases_cpf, cpfs_usados)
+        indice = len(candidatos) + 1
+        candidatos.append(
+            (
+                f"Candidato {cpf}",
+                cpf,
+                _gerar_rf(rng, rfs_usados),
+                _gerar_vinculo(rng),
+                indice,
+                1 if indice % 11 == 0 else None,
+                1 if indice % 13 == 0 else None,
+            )
+        )
+    return candidatos
+
+
+_CPFS_BASE_CARGA = [
+    candidato[1]
+    for candidato in (*_CANDIDATOS_ATIVOS, *_CANDIDATOS_VACANCIADOS)
+]
+_RNG_CARGA_INICIAL = random.Random(SEMENTE_CARGA_INICIAL)
+_RFS_CARGA_INICIAL = {
+    candidato[2]
+    for candidato in (*_CANDIDATOS_ATIVOS, *_CANDIDATOS_VACANCIADOS)
+}
+_CPFS_CARGA_INICIAL = set(_CPFS_BASE_CARGA)
+
+_CANDIDATOS_ATIVOS_CARGA = _completar_candidatos(
+    _CANDIDATOS_ATIVOS,
+    QUANTIDADE_ATIVOS_INICIAIS,
+    _RNG_CARGA_INICIAL,
+    _RFS_CARGA_INICIAL,
+    _CPFS_CARGA_INICIAL,
+    _CPFS_BASE_CARGA,
+)
+_CANDIDATOS_VACANCIADOS_CARGA = _completar_candidatos(
+    _CANDIDATOS_VACANCIADOS,
+    QUANTIDADE_VACANCIADOS_INICIAIS,
+    _RNG_CARGA_INICIAL,
+    _RFS_CARGA_INICIAL,
+    _CPFS_CARGA_INICIAL,
+    _CPFS_BASE_CARGA,
+)
+
 SERVIDORES_ATIVOS_INICIAIS = [
     _montar_registro_base(idx, candidato, vacanciado=False)
-    for idx, candidato in enumerate(_CANDIDATOS_ATIVOS)
+    for idx, candidato in enumerate(_CANDIDATOS_ATIVOS_CARGA)
 ]
 
 SERVIDORES_VACANCIADOS_INICIAIS = [
     _montar_registro_base(idx, candidato, vacanciado=True)
-    for idx, candidato in enumerate(_CANDIDATOS_VACANCIADOS)
+    for idx, candidato in enumerate(_CANDIDATOS_VACANCIADOS_CARGA)
 ]
 
 SERVIDORES_INICIAIS = (
     SERVIDORES_ATIVOS_INICIAIS + SERVIDORES_VACANCIADOS_INICIAIS
 )
+
+_CPFS_BASE = _CPFS_BASE_CARGA
+
+
+def montar_servidores_adicionais(
+    quantidade: int = QUANTIDADE_SERVIDORES_ADICIONAIS,
+    *,
+    rfs_existentes: set[str] | None = None,
+    cpfs_existentes: set[str] | None = None,
+    semente: int | None = None,
+) -> list[dict]:
+    """Monta servidores adicionais com o mesmo formato da carga inicial."""
+    rng = random.Random(semente)
+    rfs_usados = set(rfs_existentes or [])
+    cpfs_usados = set(cpfs_existentes or [])
+    quantidade_ativos = quantidade // 2
+    registros: list[dict] = []
+
+    for idx in range(quantidade):
+        vacanciado = idx >= quantidade_ativos
+        cpf = _gerar_cpf_parecido(rng, _CPFS_BASE, cpfs_usados)
+        candidato = (
+            f"Candidato {cpf}",
+            cpf,
+            _gerar_rf(rng, rfs_usados),
+            _gerar_vinculo(rng),
+            idx + 41,
+            1 if idx % 11 == 0 else None,
+            1 if idx % 13 == 0 else None,
+        )
+        registros.append(
+            _montar_registro_base(
+                idx,
+                candidato,
+                vacanciado=vacanciado,
+                unidades=UNIDADES_CARGA_ADICIONAL,
+            )
+        )
+
+    return registros
