@@ -18,6 +18,9 @@ class ServidorFilterSet(django_filters.FilterSet):
     atividade = django_filters.CharFilter(lookup_expr="iexact")
     lotacao_codigo_eol = django_filters.CharFilter(lookup_expr="iexact")
     lotacao_dre = django_filters.CharFilter(lookup_expr="icontains")
+    tipo_vaga_ocupada = django_filters.CharFilter(lookup_expr="iexact")
+    readaptacao_tipo_laudo = django_filters.CharFilter(lookup_expr="iexact")
+    readaptacao_atividade = django_filters.CharFilter(lookup_expr="iexact")
     exercicio_codigo_eol = django_filters.CharFilter(lookup_expr="iexact")
     data_encerramento_vinculo = django_filters.DateFilter()
     data_encerramento_vinculo_inicio = django_filters.DateFilter(
@@ -45,6 +48,9 @@ class ServidorFilterSet(django_filters.FilterSet):
             "atividade",
             "lotacao_codigo_eol",
             "lotacao_dre",
+            "tipo_vaga_ocupada",
+            "readaptacao_tipo_laudo",
+            "readaptacao_atividade",
             "exercicio_codigo_eol",
             "data_encerramento_vinculo",
             "realocado",
