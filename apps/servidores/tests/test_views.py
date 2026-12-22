@@ -9,10 +9,14 @@ from rest_framework.test import APIClient
 from servidores.constants import (
     ATIVIDADE_AFASTADO,
     ATIVIDADE_REGENCIA,
+    READAPTACAO_ATIVIDADE_DOCENTE,
     SITUACAO_FUNCIONAL_AFASTADO,
     SITUACAO_FUNCIONAL_ENCERRADO,
     STATUS_ATIVO,
     STATUS_VACANCIADO,
+    TIPO_LAUDO_TEMPORARIO,
+    TIPO_VAGA_OCUPADA_DEFINITIVA,
+    TIPO_VAGA_OCUPADA_PRECARIA,
 )
 from servidores.models import Servidor
 
@@ -152,6 +156,29 @@ def test_filtros_e_busca_servidores(
     )
     nomes = [item["nome"] for item in resp_order.data["results"]]
     assert nomes == sorted(nomes)
+
+    resp_laudo = api_client.get(
+        url,
+        {
+            "status": STATUS_ATIVO,
+            "registro_funcional": servidor_ativo.registro_funcional,
+            "readaptacao_tipo_laudo": TIPO_LAUDO_TEMPORARIO,
+            "readaptacao_atividade": READAPTACAO_ATIVIDADE_DOCENTE,
+            "tipo_vaga_ocupada": TIPO_VAGA_OCUPADA_DEFINITIVA,
+        },
+    )
+    assert resp_laudo.data["count"] == 1
+    assert resp_laudo.data["results"][0]["uuid"] == str(servidor_ativo.uuid)
+
+    resp_vaga = api_client.get(
+        url,
+        {
+            "status": STATUS_ATIVO,
+            "registro_funcional": servidor_ativo.registro_funcional,
+            "tipo_vaga_ocupada": TIPO_VAGA_OCUPADA_PRECARIA,
+        },
+    )
+    assert resp_vaga.data["count"] == 0
 
 
 @pytest.mark.django_db

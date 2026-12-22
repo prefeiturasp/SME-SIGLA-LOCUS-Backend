@@ -91,6 +91,8 @@ def servidor_ativo(db) -> Servidor:
         situacao_funcional=SITUACAO_FUNCIONAL_ATIVO,
         atividade=ATIVIDADE_REGENCIA,
         tipo_vaga_ocupada=TIPO_VAGA_OCUPADA_DEFINITIVA,
+        readaptacao_tipo_laudo=TIPO_LAUDO_TEMPORARIO,
+        readaptacao_atividade=READAPTACAO_ATIVIDADE_DOCENTE,
         lotacao_codigo_eol="400514",
         lotacao_dre="DRE Butantã",
         tipo_lotacao=TIPO_LOTACAO_DEFINITIVA,
