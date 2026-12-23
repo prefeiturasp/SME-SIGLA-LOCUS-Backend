@@ -87,7 +87,7 @@ def test_serializer_vacanciado_valido(payload_vacanciado: dict) -> None:
 
 @pytest.mark.django_db
 def test_serializer_ativo_limpa_data_encerramento(payload_ativo: dict) -> None:
-    """ATIVO descarta data_encerramento_vinculo enviada no payload."""
+    """Na criação, ATIVO descarta data_encerramento_vinculo enviada."""
     serializer = ServidorSerializer(
         data={
             **payload_ativo,
@@ -98,6 +98,41 @@ def test_serializer_ativo_limpa_data_encerramento(payload_ativo: dict) -> None:
     instancia = serializer.save()
     assert instancia.status == STATUS_ATIVO
     assert instancia.data_encerramento_vinculo is None
+
+
+@pytest.mark.django_db
+def test_serializer_update_ativo_com_data_encerramento(
+    servidor_ativo,
+) -> None:
+    """ATIVO aceita data_encerramento_vinculo e passa a vacanciado."""
+    serializer = ServidorSerializer(
+        servidor_ativo,
+        data={"data_encerramento_vinculo": "2026-03-10"},
+        partial=True,
+    )
+    assert serializer.is_valid(), serializer.errors
+    instancia = serializer.save()
+    assert instancia.status == STATUS_VACANCIADO
+    assert str(instancia.data_encerramento_vinculo) == "2026-03-10"
+    historico = instancia.historicos_status.get()
+    assert historico.status == STATUS_VACANCIADO
+    assert historico.data.date().isoformat() == "2026-03-10"
+
+
+@pytest.mark.django_db
+def test_serializer_update_vacanciado_rejeita_data_encerramento(
+    servidor_vacanciado,
+) -> None:
+    """Instância VACANCIADO rejeita data_encerramento_vinculo."""
+    serializer = ServidorSerializer(
+        servidor_vacanciado,
+        data={"data_encerramento_vinculo": "2026-03-10"},
+        partial=True,
+    )
+    assert not serializer.is_valid()
+    assert "data_encerramento_vinculo" in serializer.errors
+    erro = str(serializer.errors["data_encerramento_vinculo"]).lower()
+    assert "ativo" in erro
 
 
 @pytest.mark.django_db
