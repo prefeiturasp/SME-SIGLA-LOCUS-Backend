@@ -314,15 +314,14 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-API_KEY = os.environ.get("API_KEY", "api-key-locus")
+API_KEY = os.environ.get("API_KEY", "locus-api-key")
 API_KEY_HEADER = os.environ.get("API_KEY_HEADER", "X-API-Key")
 
 MS_URL = os.environ.get("MS_URL", "").rstrip("/")
 
-JWT_SIGNING_KEY = os.environ.get(
-    "JWT_SIGNING_KEY",
-    os.environ.get("SECRET_KEY", "fallback-só-dev"),
-)
+# JWT_SIGNING_KEY vazio no .env não dispara o default de get();
+# precisa ser a mesma chave do admin-usuarios / BFF.
+JWT_SIGNING_KEY = os.environ.get("JWT_SIGNING_KEY", "").strip() or SECRET_KEY
 
 SIMPLE_JWT = {
     "SIGNING_KEY": JWT_SIGNING_KEY,
