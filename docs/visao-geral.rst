@@ -17,6 +17,8 @@ O sistema permite que a equipe da SME:
 - **Cadastre e consulte servidores vacanciados** (com data de encerramento do vínculo no cargo base)
 - **Filtre e pesquise servidores** por múltiplos critérios (nome, RF, CPF, cargo, código EOL, DRE, atividade, situação funcional, liminar, remoção, entre outros)
 - **Registre o histórico de atualizações** de cada servidor (motivo, data do documento e documento/referência)
+- **Registre o histórico de alteração de status** (vacância e reativação)
+- **Reative servidores vacanciados** pelo registro funcional
 - **Acompanhe alterações com auditoria automática** (quem alterou, quando e quais campos mudaram)
 - **Exponha uma API padronizada** para consumo pelo BFF e pelo frontend SIGLA
 
@@ -50,7 +52,8 @@ Imagine o seguinte cenário:
 3. Caso passe por readaptação funcional, são registrados o **tipo de laudo** e a **atividade de readaptação**.
 4. Em alterações relevantes (ex.: mudança de lotação), a equipe registra um **histórico de atualização** com motivo, data e documento.
 5. A equipe pode filtrar a listagem por DRE, código EOL, cargo, situação funcional ou buscar diretamente por nome, RF ou CPF.
-6. Quando o vínculo no cargo base é encerrado, o registro passa a constar em **Servidores vacanciados**, com a **data de encerramento do vínculo**.
+6. Quando o vínculo no cargo base é encerrado (PATCH com ``data_encerramento_vinculo``), o registro passa a constar em **Servidores vacanciados** e é gravado um histórico de status ``VACANCIADO``.
+7. Para reativar, a equipe chama ``POST /servidores/{rf}/reativar/``: o status volta a ``ATIVO``, a data de encerramento é limpa e é gravado um histórico de status ``ATIVO``.
 
 Fluxo resumido
 --------------
@@ -66,9 +69,11 @@ Fluxo resumido
                     +-------------------+-------------------+
                     |                                       |
                     v                                       v
-          Tabela unica Servidor              HistoricoAtualizacao
-          (status ATIVO/VACANCIADO)         (motivo / documento)
-                    |                                       |
+          Tabela unica Servidor         HistoricoAtualizacao
+          (status ATIVO/VACANCIADO)     (motivo / documento)
+                    |                         |
+                    |                   HistoricoStatus
+                    |                   (ATIVO / VACANCIADO)
                     +-------------------+-------------------+
                                         |
                                         v

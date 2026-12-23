@@ -64,6 +64,8 @@ vacanciados) e o **histórico de atualizações** vinculado a cada RF.
 - Armazenar dados funcionais, de atividade, lotação, exercício, readaptação e concurso
 - Expor um endpoint REST unificado (``/servidores/``) com filtro por ``?status=``
 - Registrar motivo/documento de atualizações cadastrais por servidor
+- Registrar histórico de alteração de status (vacância e reativação)
+- Reativar servidor vacanciado pelo RF
 - Filtrar, buscar e ordenar registros via query params
 - Disponibilizar carga inicial controlada por ambiente
 
@@ -79,6 +81,8 @@ vacanciados) e o **histórico de atualizações** vinculado a cada RF.
      - Modelo concreto ``Servidor`` (ativo ou vacanciado via ``status``)
    * - ``models/historico_atualizacao.py``
      - Modelo ``HistoricoAtualizacao`` (motivo, data do documento, documento)
+   * - ``models/historico_status.py``
+     - Modelo ``HistoricoStatus`` (status ATIVO/VACANCIADO e data datetime)
    * - ``constants.py``
      - Choices de status, situação funcional, atividade, vaga, lotação e readaptação
    * - ``serializers.py``
@@ -86,15 +90,15 @@ vacanciados) e o **histórico de atualizações** vinculado a cada RF.
    * - ``filters.py``
      - FilterSet para filtragem via GET
    * - ``api/views.py``
-     - ``ServidorViewSet`` + action ``historico-atualizacoes`` (GET/POST)
+     - ``ServidorViewSet`` + actions ``historico-atualizacoes`` e ``reativar``
    * - ``api/urls.py``
      - Registro das rotas no ``DefaultRouter``
    * - ``data/carga_inicial.py``
      - Massa de dados inicial (20 ativos + 20 vacanciados)
    * - ``migrations/``
-     - Migrações de esquema (inclui ``0003_historico_atualizacao``) e carga inicial
+     - Migrações de esquema (inclui ``0004_historico_status``) e carga inicial
    * - ``admin.py``
-     - Admin de ``Servidor`` e ``HistoricoAtualizacao``
+     - Admin de ``Servidor``, ``HistoricoAtualizacao`` e ``HistoricoStatus``
 
 Pasta ``config/``
 -----------------
@@ -179,6 +183,7 @@ Para consulta rápida, os principais caminhos da API (prefixo ``/api/v1/``; em a
 - ``GET /api/v1/servidores/{registro_funcional}/`` — Detalhes
 - ``PUT / PATCH /api/v1/servidores/{registro_funcional}/`` — Atualizar
 - ``DELETE /api/v1/servidores/{registro_funcional}/`` — Remover
+- ``POST /api/v1/servidores/{registro_funcional}/reativar/`` — Reativar servidor (sem payload)
 
 **Histórico de atualizações** (aninhado ao RF do servidor)
 

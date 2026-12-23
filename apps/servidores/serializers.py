@@ -1,8 +1,9 @@
 """Serializers do app servidores."""
 
+from django.db import transaction
 from rest_framework import serializers
 from servidores.constants import STATUS_ATIVO, STATUS_VACANCIADO
-from servidores.models import HistoricoAtualizacao, Servidor
+from servidores.models import HistoricoAtualizacao, HistoricoStatus, Servidor
 
 
 class ServidorSerializer(serializers.ModelSerializer):
@@ -53,17 +54,32 @@ class ServidorSerializer(serializers.ModelSerializer):
         read_only_fields = ["uuid", "criado_em", "atualizado_em"]
 
     def validate(self, attrs: dict) -> dict:
-        """Exige data de encerramento somente para vacanciados."""
-        status = attrs.get(
-            "status",
-            getattr(self.instance, "status", STATUS_ATIVO),
-        )
-        data_encerramento = attrs.get(
+        """Valida data_encerramento_vinculo conforme o status da instância."""
+        campo_enviado = "data_encerramento_vinculo" in attrs
+        data_encerramento = attrs.get("data_encerramento_vinculo")
+        status_instancia = getattr(self.instance, "status", None)
+
+        if campo_enviado and data_encerramento is not None:
+            if status_instancia == STATUS_VACANCIADO:
+                raise serializers.ValidationError(
+                    {
+                        "data_encerramento_vinculo": (
+                            "Este campo só deve ser informado quando o "
+                            "servidor estiver ativo."
+                        )
+                    }
+                )
+            if status_instancia == STATUS_ATIVO:
+                attrs["data_encerramento_vinculo"] = data_encerramento
+                attrs["status"] = STATUS_VACANCIADO
+                return attrs
+
+        status = attrs.get("status", status_instancia or STATUS_ATIVO)
+        data_final = attrs.get(
             "data_encerramento_vinculo",
             getattr(self.instance, "data_encerramento_vinculo", None),
         )
-
-        if status == STATUS_VACANCIADO and not data_encerramento:
+        if status == STATUS_VACANCIADO and not data_final:
             raise serializers.ValidationError(
                 {
                     "data_encerramento_vinculo": (
@@ -71,9 +87,27 @@ class ServidorSerializer(serializers.ModelSerializer):
                     )
                 }
             )
-        if status == STATUS_ATIVO:
+        if status == STATUS_ATIVO and self.instance is None:
             attrs["data_encerramento_vinculo"] = None
         return attrs
+
+    def update(self, instance: Servidor, validated_data: dict) -> Servidor:
+        """Atualiza o servidor e registra vacância no histórico de status."""
+        data_encerramento = None
+        if instance.status == STATUS_ATIVO and validated_data.get(
+            "data_encerramento_vinculo"
+        ):
+            data_encerramento = validated_data["data_encerramento_vinculo"]
+
+        with transaction.atomic():
+            instancia = super().update(instance, validated_data)
+            if data_encerramento is not None:
+                HistoricoStatus.objects.create(
+                    servidor=instancia,
+                    status=STATUS_VACANCIADO,
+                    data=HistoricoStatus.datetime_de_data(data_encerramento),
+                )
+        return instancia
 
 
 class HistoricoAtualizacaoSerializer(serializers.ModelSerializer):

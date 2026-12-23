@@ -31,6 +31,15 @@ Regras de coerência
 - Se ``status=VACANCIADO``, ``data_encerramento_vinculo`` é **obrigatória**.
 - Se ``status=ATIVO``, ``data_encerramento_vinculo`` deve ficar **vazia**
   (é limpa automaticamente no ``save``).
+- Na atualização, ``data_encerramento_vinculo`` só pode ser enviada quando
+  o servidor estiver ``ATIVO``: a data é gravada e o registro passa a
+  ``VACANCIADO``. Se o servidor já estiver ``VACANCIADO``, o envio do
+  campo retorna erro.
+- Ao vacanciar via PATCH, é criado um ``HistoricoStatus`` com
+  ``status=VACANCIADO`` e ``data`` igual a ``data_encerramento_vinculo``.
+- A reativação (``POST /servidores/{rf}/reativar/``) volta o status para
+  ``ATIVO``, limpa ``data_encerramento_vinculo`` e grava
+  ``HistoricoStatus`` com ``status=ATIVO`` e a data/hora atual.
 - ``registro_funcional`` é único na tabela.
 
 Categorias de dados do servidor
@@ -189,9 +198,38 @@ Exemplo de payload (POST)
      "documento": "Ofício nº 123/2026 — transferência de UE"
    }
 
+Histórico de alteração de status
+--------------------------------
+
+O modelo ``HistoricoStatus`` registra cada mudança de status do servidor.
+
+Campos
+~~~~~~
+
+.. list-table:: Campos do histórico de status
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Campo
+     - Descrição
+   * - ``servidor``
+     - FK para ``Servidor`` (cascade; ``related_name=historicos_status``)
+   * - ``status``
+     - ``ATIVO`` ou ``VACANCIADO``
+   * - ``data``
+     - Data/hora da alteração (datetime)
+
+Regras
+~~~~~~
+
+- No PATCH de servidor ativo com ``data_encerramento_vinculo``, o histórico
+  recebe ``VACANCIADO`` e a data de encerramento.
+- Na reativação, o histórico recebe ``ATIVO`` e a data/hora atual.
+- Reativar um servidor que já está ``ATIVO`` retorna ``400``.
+
 Auditoria
 ---------
 
-Os modelos ``Servidor`` e ``HistoricoAtualizacao`` estão registrados no
-``django-auditlog``, registrando automaticamente alterações (usuário, data/hora
-e campos modificados).
+Os modelos ``Servidor``, ``HistoricoAtualizacao`` e ``HistoricoStatus``
+estão registrados no ``django-auditlog``, registrando automaticamente
+alterações (usuário, data/hora e campos modificados).
