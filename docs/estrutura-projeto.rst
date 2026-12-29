@@ -90,7 +90,7 @@ vacanciados) e o **histórico de atualizações** vinculado a cada RF.
    * - ``filters.py``
      - FilterSet para filtragem via GET
    * - ``api/views.py``
-     - ``ServidorViewSet`` + actions ``historico-atualizacoes`` e ``reativar``
+     - ``ServidorViewSet`` + actions ``opcoes``, ``historico-atualizacoes`` e ``reativar``
    * - ``api/urls.py``
      - Registro das rotas no ``DefaultRouter``
    * - ``data/carga_inicial.py``
@@ -180,6 +180,7 @@ Para consulta rápida, os principais caminhos da API (prefixo ``/api/v1/``; em a
 
 - ``GET /api/v1/servidores/?status=ATIVO|VACANCIADO`` — Listar e filtrar
 - ``POST /api/v1/servidores/`` — Criar servidor (informe ``status`` no body)
+- ``GET /api/v1/servidores/opcoes/`` — Opções (``value`` e ``label``) dos campos com choices
 - ``GET /api/v1/servidores/{registro_funcional}/`` — Detalhes
 - ``PUT / PATCH /api/v1/servidores/{registro_funcional}/`` — Atualizar
 - ``DELETE /api/v1/servidores/{registro_funcional}/`` — Remover
