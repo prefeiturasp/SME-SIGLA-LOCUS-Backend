@@ -4,6 +4,7 @@ from core.utils import CustomPagination
 from django.db import transaction
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -41,6 +42,21 @@ class ServidorViewSet(viewsets.ModelViewSet):
     ]
     ordering = ["nome"]
     lookup_field = "registro_funcional"
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    @action(detail=False, methods=["get"])
+    def opcoes(self, request: Request) -> Response:
+        """Lista as opções dos campos do servidor que têm choices."""
+        return Response(
+            {
+                campo.name: [
+                    {"value": valor, "label": rotulo}
+                    for valor, rotulo in campo.choices
+                ]
+                for campo in Servidor._meta.fields
+                if campo.choices
+            }
+        )
 
     @extend_schema(
         request=HistoricoAtualizacaoSerializer,
