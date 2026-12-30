@@ -67,6 +67,28 @@ def test_detalhe_servidor_inexistente_retorna_404(
     assert api_client.get(url).status_code == status.HTTP_404_NOT_FOUND
 
 
+def test_opcoes_retorna_todos_os_campos_com_choices(
+    api_client: APIClient,
+) -> None:
+    """Cada campo com choices vem com a lista de value e label."""
+    resp = api_client.get(reverse("servidores-opcoes"))
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert set(resp.data) == {
+        "status",
+        "situacao_funcional",
+        "atividade",
+        "tipo_vaga_ocupada",
+        "tipo_lotacao",
+        "readaptacao_tipo_laudo",
+        "readaptacao_atividade",
+    }
+    assert resp.data["status"] == [
+        {"value": "ATIVO", "label": "Ativo"},
+        {"value": "VACANCIADO", "label": "Vacanciado"},
+    ]
+
+
 @pytest.mark.django_db
 def test_filtro_por_status(
     api_client: APIClient,
